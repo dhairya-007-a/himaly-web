@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "himalay-web",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-06-01",
+  // node:crypto + process.env (secrets IP_SALT, ADMIN_TOKEN) for the API code
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    // URLs stay exactly as they are today (products.html, showcase.html)
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // only the API and "/" (served as index.html) run Worker code; everything else is a static file
+    "run_worker_first": ["/api/*", "/"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "himalay-leads",
+      "database_id": "fb518283-c5bf-4d8d-9f39-5d426ef203a0",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
+}

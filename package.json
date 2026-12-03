@@ -2,14 +2,18 @@
   "name": "himalay-web",
   "private": true,
   "type": "module",
-  "description": "Himalay Thermoplast website: static pages + Vercel serverless API for leads",
-  "engines": { "node": "26.x" },
+  "description": "Himalay Thermoplast website: static pages + Cloudflare Worker API (D1) for leads",
+  "engines": {
+    "node": "26.x"
+  },
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\"",
-    "db:migrate": "node tools/migrate.mjs",
-    "dev": "vercel dev"
+    "dev": "wrangler dev",
+    "db:migrate": "wrangler d1 migrations apply himalay-leads --remote",
+    "db:migrate:local": "wrangler d1 migrations apply himalay-leads --local",
+    "deploy": "wrangler deploy"
   },
-  "dependencies": {
-    "@neondatabase/serverless": "^1.0.0"
+  "devDependencies": {
+    "wrangler": "^4.170.0"
   }
 }

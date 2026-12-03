@@ -1,7 +1,7 @@
 // /api/admin/leads: list, export and update leads. Bearer ADMIN_TOKEN required.
 //   GET  ?status=new&limit=200&format=csv
 //   PATCH { id, status }
-import { db } from "../_lib/db.js";
+import { listLeads, countByStatus, setStatus } from "../_lib/db.js";
 import { json, readJson, checkAdmin, clientIpHash } from "../_lib/http.js";
 import { createLimiter } from "../_lib/limiter.js";
 import { STATUSES, csvCell } from "../_lib/validate.js";
@@ -31,10 +31,7 @@ export async function GET(request) {
   const limit = Math.min(Math.max(parseInt(u.searchParams.get("limit") || "500", 10) || 500, 1), 5000);
   if (status && !STATUSES.includes(status)) return json(400, { ok: false, error: "Bad status." });
 
-  const sql = db();
-  const rows = status
-    ? await sql`SELECT id, created_at, kind, role, name, phone, email, business, city, product, message, page, status FROM leads WHERE status = ${status} ORDER BY created_at DESC LIMIT ${limit}`
-    : await sql`SELECT id, created_at, kind, role, name, phone, email, business, city, product, message, page, status FROM leads ORDER BY created_at DESC LIMIT ${limit}`;
+  const rows = await listLeads(status, limit);
 
   if (u.searchParams.get("format") === "csv") {
     const csv = [COLS.join(","), ...rows.map((r) => COLS.map((c) => csvCell(r[c])).join(","))].join("\r\n");
@@ -47,7 +44,7 @@ export async function GET(request) {
       },
     });
   }
-  const counts = await sql`SELECT status, count(*)::int AS n FROM leads GROUP BY status`;
+  const counts = await countByStatus();
   return json(200, { ok: true, leads: rows, counts: Object.fromEntries(counts.map((c) => [c.status, c.n])) });
 }
 
@@ -59,7 +56,7 @@ export async function PATCH(request) {
   const id = Number(parsed.body && parsed.body.id);
   const status = parsed.body && parsed.body.status;
   if (!Number.isInteger(id) || id < 1 || !STATUSES.includes(status)) return json(400, { ok: false, error: "Bad id or status." });
-  const rows = await db()`UPDATE leads SET status = ${status} WHERE id = ${id} RETURNING id, status`;
-  if (!rows.length) return json(404, { ok: false, error: "Not found." });
-  return json(200, { ok: true, lead: rows[0] });
+  const row = await setStatus(id, status);
+  if (!row) return json(404, { ok: false, error: "Not found." });
+  return json(200, { ok: true, lead: row });
 }

@@ -20,7 +20,7 @@ export function sameOrigin(request) {
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin") return false;
   try {
-    const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || new URL(request.url).host;
+    const host = new URL(request.url).host;
     const o = new URL(origin);
     return o.host === host && (o.protocol === "https:" || o.hostname === "localhost" || o.hostname === "127.0.0.1");
   } catch {
@@ -62,10 +62,11 @@ async function readCapped(request, cap) {
   return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8");
 }
 
-// Vercel sets x-forwarded-for / x-real-ip from the edge; the client can't spoof
-// the first hop there. We only ever store a salted hash, never the raw IP.
+// Cloudflare sets CF-Connecting-IP at its edge and overwrites any value the
+// client sent, so it can't be spoofed. (x-real-ip is only a fallback for tests
+// and local dev.) We only ever store a salted hash, never the raw IP.
 export function clientIpHash(request) {
-  const ip = (request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
+  const ip = (request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip") || "").split(",")[0].trim() || "unknown";
   const salt = process.env.IP_SALT || "";
   return createHash("sha256").update(salt + "|" + ip).digest("hex").slice(0, 32);
 }
