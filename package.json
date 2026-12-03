@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "description": "Himalay Thermoplast website: static pages + Vercel serverless API for leads",
-  "engines": { "node": ">=20" },
+  "engines": { "node": "26.x" },
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\"",
     "db:migrate": "node tools/migrate.mjs",
