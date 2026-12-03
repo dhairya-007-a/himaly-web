@@ -16,3 +16,5 @@
 !/package.json
 !/package-lock.json
 !/vercel.json
+!/.well-known
+!/robots.txt
